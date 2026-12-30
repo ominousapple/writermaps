@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 100 100" data-anchor="50 50">
+  <path d="M97 50C97 76 76 97 50 97C24 97 3 76 3 50C3 24 24 3 50 3C76 3 97 24 97 50Z" fill="#4c4345"/>
+  <path d="M94 50C94 74.3 74.3 94 50 94C25.7 94 6 74.3 6 50C6 25.7 25.7 6 50 6C74.3 6 94 25.7 94 50Z" fill="#6d5f63"/>
+  <path d="M80 50C80 66.6 66.6 80 50 80C33.4 80 20 66.6 20 50C20 33.4 33.4 20 50 20C66.6 20 80 33.4 80 50Z" fill="#312b2d" data-light="#ffb35a88"/>
+  <path d="M52.1 50.7L53.7 52.5L54.2 55.3L53.3 58.4L50.8 61.2L46.9 63.1L42 63.6L36.7 62.2L31.7 58.7L27.7 53.2L25.6 46.1L25.8 38.1" fill="none" stroke="#ffb35a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" data-spins="50 50"/>
+  <path d="M50 52.2L48.7 54.3L46.3 55.6L43 55.7L39.6 54.2L36.5 51.1L34.6 46.6L34.3 41.1L36.1 35.3L40.1 29.8L46.2 25.5L53.9 23.3" fill="none" stroke="#ffb35a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" data-spins="50 50"/>
+  <path d="M47.9 50.7L45.5 50.1L43.5 48.2L42.4 45.1L42.8 41.4L44.8 37.6L48.4 34.3L53.6 32.4L59.7 32.2L66.2 34.3L72.1 38.8L76.6 45.4" fill="none" stroke="#ffb35a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" data-spins="50 50"/>
+  <path d="M48.7 48.2L48.5 45.8L49.7 43.3L52.3 41.3L56 40.5L60.2 41.2L64.4 43.7L67.9 48L69.9 53.8L69.9 60.5L67.5 67.5L62.6 73.9" fill="none" stroke="#ffb35a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" data-spins="50 50"/>
+  <path d="M51.3 48.2L53.6 47.3L56.3 47.6L59 49.5L60.9 52.7L61.6 57L60.5 61.8L57.5 66.4L52.6 70.1L46.1 72.2L38.7 72L31.2 69.3" fill="none" stroke="#ffb35a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" data-spins="50 50"/>
+  <path d="M50 9L50 19M46 12L54 16M86 32L77 37M84 40L80 31M86 68L77 63M78 70L84 62M50 91L50 81M46 86L54 83M14 68L23 63M17 61L22 70M14 32L23 37M20 30L16 40" fill="none" stroke="#ffb35a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" data-spins="50 50"/>
+  <path d="M54 50C54 52.2 52.2 54 50 54C47.8 54 46 52.2 46 50C46 47.8 47.8 46 50 46C52.2 46 54 47.8 54 50Z" fill="#ffffff" data-light="#ffffff"/>
+</svg>

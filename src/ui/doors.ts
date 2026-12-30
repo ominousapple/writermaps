@@ -1,0 +1,65 @@
+// Ways from one map to another: cutouts, which show another map through a shape, and portals, which lead to a spot on it.
+import { borderOf, type Stroke } from '../core/stack';
+import { areaPath, fileOf, good, groundOn, middle, readAtlas, showsOf, type Area, type Atlas, type P, type Shows } from '../core/atlas'; import { findMap } from '../core/nest'; import { DEEPEST, groundOf, toSvg } from '../core/svg'; import { baseName, h, type Host } from './host'; import { pictureKey } from '../core/spread'; import { asStamp, asText, dressGround, openGround } from './ground';
+export interface Box { x: number; y: number; width: number; height: number }
+export const boxOf = (p: P[]): Box => { const [mx, my] = middle(p); let w = 0, hh = 0; for (const [x, y] of p) { w = Math.max(w, Math.abs(x - mx)); hh = Math.max(hh, Math.abs(y - my)); } return { x: mx - w, y: my - hh, width: 2 * w, height: 2 * hh }; };
+/** How much room everything on a map takes. */
+export function wholeOf(d: Atlas): Box { const v = /viewBox="([^"]+)"/.exec(toSvg({ ...d, drawings: d.drawings }))?.[1]?.split(' ').map(Number) ?? []; const [x = 0, y = 0, width = 100, height = 100] = v; return { x, y, width, height }; }
+/** The view that shows a whole map inside a shape. */
+export function wholeView(d: Atlas, points: P[]): { x: number; y: number; zoom: number } { const a = wholeOf(d), b = boxOf(points); return { x: a.x + a.width / 2, y: a.y + a.height / 2, zoom: Math.max(1e-4, Math.min(b.width / a.width, b.height / a.height)) }; }
+/** Moves the view with the middle of a shape whose points changed, so the picture inside stays still. */
+export function keepStill(s: Shows, was: Shows, from: P, to: P) { s.x = was.x + (to[0] - from[0]) / was.zoom; s.y = was.y + (to[1] - from[1]) / was.zoom; }
+/** Zooms the view, keeping the spot under the pointer where it is. at is on the outer map. */
+export function zoomView(s: Shows, m: P, at: P, k: number) { const z = Math.min(100, Math.max(1e-4, s.zoom * k)), dx = at[0] - m[0], dy = at[1] - m[1]; s.x += dx / s.zoom - dx / z; s.y += dy / s.zoom - dy / z; s.zoom = z; }
+/** The part of the other map, in its own positions, that lies under a box on the outer map. */
+export const through = (s: Shows, m: P, b: Box): Box => ({ x: s.x + (b.x - m[0]) / s.zoom, y: s.y + (b.y - m[1]) / s.zoom, width: b.width / s.zoom, height: b.height / s.zoom });
+
+/** Paints the lines of a border. */
+export function strokeAll(g: CanvasRenderingContext2D, path: Path2D, all: Stroke[], look = (c: string) => c) { g.save(); g.lineCap = g.lineJoin = 'round'; for (const s of all) { g.strokeStyle = look(s.colour); g.lineWidth = s.width; g.setLineDash(s.dash ?? []); g.stroke(path); } g.restore(); }
+const MOST = 2048, PICTURES: Record<string, string> = { svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg' };
+interface Print { canvas: HTMLCanvasElement; box: Box; scale: number; stamp: number; map: string }
+interface Known { text: string | null; data: Atlas | null }
+export interface Look { x: number; y: number; z: number; r: number; w: number; h: number; night: number }
+/** Paints cutouts. Each keeps one picture of what shows through it, made again only when the view has settled or a map changed. */
+export class Cutouts {
+  private known = new Map<string, Known>(); private asking = new Map<string, Promise<void>>(); private sizes = new Map<string, [number, number]>(); private images = new Map<string, string | null>(); private prints = new Map<string, Print>(); private busy = new Set<string>(); private needs = new Map<string, { key: string; at: number }>(); private stamp = 1; private dead = false;
+  /** dress: gives a map the pieces as this vault shows them. */
+  constructor(private doc: Document, private host: Host, private dress: (d: Atlas) => void) {}
+  resolve(path: string) { return findMap(path, this.host.maps()) ?? path; }
+  /** The map if it is ready, null if it is missing or damaged, undefined while it is being read. */
+  get(path: string): Atlas | null | undefined { const p = this.resolve(path), k = this.known.get(p); if (!k) { void this.load(p); return undefined; } return k.data; }
+  /** Reads a map and everything that can be seen through it. */
+  async load(path: string, depth = 0): Promise<void> { const p = this.resolve(path); let run = this.asking.get(p); if (!run) { run = this.read(p, depth).catch((e) => { console.warn('Map:', e); if (!this.known.has(p)) this.known.set(p, { text: null, data: null }); }).finally(() => { this.asking.delete(p); }); this.asking.set(p, run); } return run; }
+  private async read(p: string, depth: number) { const text = await this.host.read(p), had = this.known.get(p); if (this.dead || (had && had.text === text)) return; let data: Atlas | null = null; if (text !== null) try { data = readAtlas(text); this.dress(data); await dressGround(this.doc, this.host, data); const g0 = groundOn(data), f = fileOf(g0); if (g0 && f) { const key = pictureKey(g0)!; if (!g0.spread) await this.image(f); const o = await openGround(this.doc, this.host, f); if (o) { this.sizes.set(f, [o.width, o.height]); if (!this.images.get(key)) this.images.set(key, g0.spread ? asStamp(o, g0.tint) : asText(o)); } } } catch { data = null; }
+    if (data) { const d = data, used = new Set(good(d, 'pieces').map((q) => q.drawing)); await Promise.all([...used].map((n) => Object.hasOwn(d.drawings, n) ? d.drawings[n]?.image : undefined).filter((f): f is string => typeof f === 'string').map((f) => this.image(f))); }
+    this.known.set(p, { text, data }); this.stamp++; if (data && depth < DEEPEST) for (const a of good(data, 'areas')) { const s = showsOf(a); if (s && !this.known.has(this.resolve(s.map))) void this.load(s.map, depth + 1); } }
+  private async image(path: string) { if (this.images.has(path)) return; this.images.set(path, null); const type = PICTURES[path.split('.').pop()!.toLowerCase()], raw = type ? await this.host.bytes(path) : null; if (!raw || raw.byteLength > 8 * 1048576) return; this.images.set(path, await new Promise<string | null>((ok) => { const f = new FileReader(); f.onload = () => ok(f.result as string); f.onerror = () => ok(null); f.readAsDataURL(new Blob([raw], { type })); })); }
+  /** Something in the vault changed: read everything shown again. Until then the old pictures stay. */
+  changed(what: 'maps' | 'pieces') { if (what === 'pieces') { this.images.clear(); for (const k of this.known.values()) k.text = ''; } for (const p of [...this.known.keys()]) void (this.asking.get(p) ?? Promise.resolve()).then(() => { if (!this.dead) return this.load(p); }); }
+  private async print(id: string, s: Shows, box: Box, scale: number, back: Box) { const d = this.get(s.map); if (!d) return; this.busy.add(id); let url = ''; try { const stamp = this.stamp, w = Math.max(1, Math.round(box.width * scale)), hh = Math.max(1, Math.round(box.height * scale)), svg = toSvg(d, { box, back, sizes: (f) => this.sizes.get(f) ?? null, detail: true, image: (f) => this.images.get(f) ?? null, map: (p) => this.get(p) ?? null }).replace('<svg ', `<svg width="${w}" height="${hh}" `); url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); const i = this.doc.createElement('img'); i.src = url; await i.decode(); if (this.dead) return; const canvas = this.doc.createElement('canvas'); canvas.width = w; canvas.height = hh; canvas.getContext('2d')!.drawImage(i, 0, 0, w, hh); this.prints.set(id, { canvas, box, scale, stamp, map: s.map }); }
+    catch (e) { console.warn('Map: a cutout could not be drawn:', e); const canvas = this.doc.createElement('canvas'); canvas.width = canvas.height = 1; this.prints.set(id, { canvas, box, scale, stamp: this.stamp, map: s.map }); } finally { if (url) URL.revokeObjectURL(url); this.busy.delete(id); } }
+  /** Which picture this cutout needs now, or null when the one it has will do. */
+  private wanted(id: string, s: Shows, seen: Box, v: Look): { box: Box; scale: number } | null { const pad = .2, box = { x: seen.x - seen.width * pad, y: seen.y - seen.height * pad, width: seen.width * (1 + 2 * pad), height: seen.height * (1 + 2 * pad) }, scale = Math.min(v.z * v.r * s.zoom, MOST / box.width, MOST / box.height), had = this.prints.get(id), e = 1e-6 * (Math.abs(seen.x) + Math.abs(seen.y) + seen.width + seen.height); if (had && had.stamp === this.stamp && had.map === s.map && scale / had.scale < 1.3 && scale / had.scale > .45 && had.box.x <= seen.x + e && had.box.y <= seen.y + e && had.box.x + had.box.width >= seen.x + seen.width - e && had.box.y + had.box.height >= seen.y + seen.height - e) return null; return { box, scale }; }
+  paint(g: CanvasRenderingContext2D, a: Area, v: Look) { const t = performance.now(), f = v.z * v.r, s = showsOf(a); if (!s) return; const m = middle(a.points), b = boxOf(a.points), x0 = Math.max(b.x, v.x - v.w / 2 / v.z), y0 = Math.max(b.y, v.y - v.h / 2 / v.z), x1 = Math.min(b.x + b.width, v.x + v.w / 2 / v.z), y1 = Math.min(b.y + b.height, v.y + v.h / 2 / v.z); if (x1 <= x0 || y1 <= y0) return; g.save(); g.lineJoin = 'round';
+      const d = this.get(s.map), path = new Path2D(areaPath(a.points)); g.save(); g.clip(path); g.fillStyle = d ? groundOn(d)?.colour ?? groundOf(d.level) : '#56505c'; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+      if (d) { const want = this.wanted(a.id, s, through(s, m, { x: x0, y: y0, width: x1 - x0, height: y1 - y0 }), v); if (want) { const key = [this.stamp, s.map, s.x, s.y, s.zoom, v.x, v.y, v.z, v.r].join(), n = this.needs.get(a.id); if (!n || n.key !== key) this.needs.set(a.id, { key, at: t }); if (!this.busy.has(a.id) && (!this.prints.has(a.id) || (n && n.key === key && t - n.at > 140))) void this.print(a.id, s, want.box, want.scale, through(s, m, b)); } else this.needs.delete(a.id);
+        const p = this.prints.get(a.id); if (p && p.map === s.map) g.drawImage(p.canvas, m[0] + (p.box.x - s.x) * s.zoom, m[1] + (p.box.y - s.y) * s.zoom, p.box.width * s.zoom, p.box.height * s.zoom);
+        const dark = ['universe', 'planet'].includes(d.level) ? 0 : Math.max(v.night, Math.min(1, d.night)); if (dark > .01) { g.fillStyle = `rgba(12,24,54,${.6 * dark})`; g.fillRect(x0, y0, x1 - x0, y1 - y0); } }
+      else if (d === null) { g.fillStyle = '#f4ecda'; g.font = `${14 * v.r / f}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const room = Math.max(20 / v.z, b.width * .85), here = this.host.maps().includes(this.resolve(s.map)); g.fillText(here ? 'This map could not be read' : `"${baseName(s.map)}" is not there any more`, m[0], m[1], room); }
+      // the far edge lies in shadow, so it reads as a hole
+      const k = Math.min(1, Math.min(b.width, b.height) / 300); g.strokeStyle = 'rgba(20,12,8,.055)'; g.translate(0, 5 * k); if (a.shadow !== false) for (let w = 46; w > 4; w -= 4) { g.lineWidth = w * k; g.stroke(path); } g.restore(); strokeAll(g, path, borderOf(a) ?? [{ colour: '#5b4a36', width: 6 }, { colour: '#d9bf8c', width: 1.8 }]); g.restore(); }
+  /** Forgets the pictures of cutouts that are gone. */
+  sweep(live: Set<string>) { for (const id of this.prints.keys()) if (!live.has(id)) { this.prints.delete(id); this.needs.delete(id); } }
+  free() { this.dead = true; this.prints.clear(); this.known.clear(); this.images.clear(); }
+}
+
+/** What was clicked on the other map. z is how far in it was looked at. */
+export interface Picked { at: P; piece: string | null; z: number; both: boolean }
+interface Shown { cam: { z: number }; setData(text: string): void; destroy(): void }
+/** Shows a map over the editor and asks for one spot on it. null when the person changes their mind. show makes the map; it is handed in so this file need not know the editor. */
+export function pickSpot(root: HTMLElement, title: string, text: string, show: (el: HTMLElement, clicked: (at: P, piece: string | null) => void) => Shown): { answer: Promise<Picked | null>; close: () => void } {
+  const back = h(root, 'div', 'sm-door'), top = h(back, 'div', 'sm-door-top'), say = h(top, 'div', 'sm-door-say'); back.tabIndex = -1; h(say, 'b', '', 'Click the place it leads to'); h(say, 'span', '', `${title}. An empty spot gets a new portal.`); const lab = h(top, 'label', '', ''), both = h(lab, 'input'); both.type = 'checkbox'; both.checked = true; h(lab, 'span', '', 'Works both ways'); const no = h(top, 'button', '', 'Cancel'), body = h(back, 'div', 'sm-door-map');
+  let done: (p: Picked | null) => void = () => {}, map: Shown | null = null, over = false; const end = (p: Picked | null) => { if (over) return; over = true; try { map?.destroy(); } catch (e) { console.warn('Map:', e); } back.remove(); if (root.isConnected) root.focus({ preventScroll: true }); done(p); }, answer = new Promise<Picked | null>((r) => { done = r; });
+  no.addEventListener('click', () => end(null)); back.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); end(null); } });
+  try { map = show(body, (at, piece) => end({ at, piece, z: map?.cam.z ?? 1, both: both.checked })); map.setData(text); back.focus({ preventScroll: true }); } catch (e) { end(null); throw e; } return { answer, close: () => end(null) };
+}

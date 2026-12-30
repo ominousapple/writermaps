@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="368" height="416" viewBox="0 0 92 104" data-anchor="46 101">
+  <path d="M89 98C89 101.2 70.2 103.9 47 103.9C23.8 103.9 5 101.2 5 98C5 94.8 23.8 92.1 47 92.1C70.2 92.1 89 94.8 89 98Z" fill="#0a191e" fill-opacity="0.2196"/>
+  <path d="M22 98L22 46Q24 18 46 16Q68 18 70 46L70 98Z" fill="#33508f" data-light="#7a8db6"/>
+  <path d="M67 55C67 66.6 57.6 76 46 76C34.4 76 25 66.6 25 55C25 43.4 34.4 34 46 34C57.6 34 67 43.4 67 55Z" fill="#667cab"/>
+  <path d="M47.6 55.5L48.8 56.9L49.1 58.9L48.4 61.2L46.6 63.3L43.7 64.7L40.1 65.1L36.2 64L32.4 61.4L29.5 57.4L27.9 52.1L28.1 46.1" fill="none" stroke="#a9e4ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" data-spins="46 55"/>
+  <path d="M45.5 56.6L44.1 57.8L42.1 58.1L39.8 57.4L37.7 55.6L36.3 52.7L35.9 49.1L37 45.2L39.6 41.4L43.6 38.5L48.9 36.9L54.9 37.1" fill="none" stroke="#a9e4ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" data-spins="46 55"/>
+  <path d="M44.4 54.5L43.2 53.1L42.9 51.1L43.6 48.8L45.4 46.7L48.3 45.3L51.9 44.9L55.8 46L59.6 48.6L62.5 52.6L64.1 57.9L63.9 63.9" fill="none" stroke="#a9e4ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" data-spins="46 55"/>
+  <path d="M46.5 53.4L47.9 52.2L49.9 51.9L52.2 52.6L54.3 54.4L55.7 57.3L56.1 60.9L55 64.8L52.4 68.6L48.4 71.5L43.1 73.1L37.1 72.9" fill="none" stroke="#a9e4ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" data-spins="46 55"/>
+  <path d="M50 55C50 57.2 48.2 59 46 59C43.8 59 42 57.2 42 55C42 52.8 43.8 51 46 51C48.2 51 50 52.8 50 55Z" fill="#ffffff" data-light="#ffffff"/>
+  <path d="M30 80L30 92M46 84L46 96M62 80L62 92" fill="none" stroke="#a9e4ff" stroke-opacity="0.6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M8 98L8 46Q12 6 46 4Q80 6 84 46L84 98L70 98L70 46Q68 18 46 16Q24 18 22 46L22 98Z" fill="#a3a19c"/>
+  <path d="M46 4Q80 6 84 46L84 98L77 98L77 46Q74 12 46 10Z" fill="#82817d"/>
+  <path d="M8 62L22 62M8 80L22 80M70 62L84 62M70 80L84 80M13 32L25 38M79 32L67 38M27 12L33 21M65 12L59 21" fill="none" stroke="#656461" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M40 2L52 2L50 18L42 18Z" fill="#bab9b5"/>
+  <path d="M48.6 10C48.6 11.9 47.4 13.4 46 13.4C44.6 13.4 43.4 11.9 43.4 10C43.4 8.1 44.6 6.6 46 6.6C47.4 6.6 48.6 8.1 48.6 10Z" fill="#a9e4ff" data-light="#ffffff"/>
+  <path d="M4 94L26 94L26 100L4 100Z" fill="#93918c"/>
+  <path d="M66 94L88 94L88 100L66 100Z" fill="#757470"/>
+</svg>

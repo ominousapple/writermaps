@@ -1,0 +1,6 @@
+import { build } from 'esbuild'; import fs from 'fs';
+const loader = { '.wasm': 'binary', '.riv': 'binary', '.md': 'text' }, common = { bundle: true, target: 'es2022', loader, legalComments: 'inline', logLevel: 'error' };
+// Bundled licence texts travel inside main.js, because that is the only code file people download.
+const banner = { js: '/*!\n' + fs.readFileSync('THIRD-PARTY.md', 'utf8').replaceAll('*/', '* /') + '*/' };
+if (process.argv[2] !== 'release') { fs.mkdirSync('shots/preview', { recursive: true }); await build({ ...common, entryPoints: ['src/dev/main.ts'], outfile: 'shots/preview/preview.js', format: 'iife' }); fs.copyFileSync('src/dev/index.html', 'shots/preview/index.html'); fs.copyFileSync('styles.css', 'shots/preview/styles.css'); }
+if (fs.existsSync('src/obsidian/main.ts')) { fs.mkdirSync('dist', { recursive: true }); await build({ ...common, entryPoints: ['src/obsidian/main.ts'], outfile: 'dist/main.js', format: 'cjs', external: ['obsidian', 'electron'], minify: true, banner }); for (const f of ['manifest.json', 'styles.css']) fs.copyFileSync(f, 'dist/' + f); fs.copyFileSync('dist/main.js', 'main.js'); console.log('main.js MB', (fs.statSync('dist/main.js').size / 1048576).toFixed(2)); }

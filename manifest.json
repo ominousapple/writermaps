@@ -1,0 +1,10 @@
+{
+  "id": "writer-maps",
+  "name": "WM Writer Maps",
+  "version": "1.0.0",
+  "minAppVersion": "1.7.2",
+  "description": "Draw living medieval maps for your stories, from the stars down to a single room, and plan on top of them with arrows and notes. Your maps stay in open, readable files.",
+  "author": "ominousapple",
+  "authorUrl": "https://github.com/ominousapple",
+  "isDesktopOnly": true
+}

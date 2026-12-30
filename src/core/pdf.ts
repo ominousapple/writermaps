@@ -1,0 +1,16 @@
+// A small PDF writer: each page is one picture, with thin marks and a label around it. Letters are part of the picture, so every script comes out right.
+/** Sizes and places are in points, 72 to an inch, from the bottom left corner of the page. */
+export interface Page { width: number; height: number; jpeg: Uint8Array; pixels: [number, number]; at: { x: number; y: number; width: number; height: number }; /** Thin lines to cut along, each from one spot to another. */ marks?: [number, number, number, number][]; /** Plain letters and digits only. */ label?: string }
+/** Paper sizes in millimetres, upright. */
+export const PAPERS = { A4: [210, 297], A3: [297, 420], Letter: [215.9, 279.4] } as const; export type Paper = keyof typeof PAPERS;
+export const points = (mm: number) => mm * 72 / 25.4;
+const n = (v: number) => String(Math.round(v * 1000) / 1000), wide = (s: string) => '<FEFF' + Array.from({ length: s.length }, (_, i) => s.charCodeAt(i).toString(16).padStart(4, '0')).join('').toUpperCase() + '>';
+export function writePdf(pages: Page[], title = ''): Uint8Array<ArrayBuffer> {
+  if (!pages.length) throw new Error('There is nothing to save.'); const parts: Uint8Array[] = [], starts: number[] = [], text = (s: string) => Uint8Array.from(s, (c) => c.charCodeAt(0) & 255); let size = 0;
+  const put = (d: Uint8Array | string) => { const b = typeof d === 'string' ? text(d) : d; parts.push(b); size += b.length; }, object = (id: number, dict: string, data?: Uint8Array) => { starts[id] = size; put(`${id} 0 obj\n${dict}\n`); if (data) { put('stream\n'); put(data); put('\nendstream\n'); } put('endobj\n'); };
+  put('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'); const first = 5, id = (i: number) => first + i * 3; object(1, '<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /DisplayDocTitle true >> >>'); object(2, `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${id(i)} 0 R`).join(' ')}] >>`); object(3, `<< /Title ${wide(title)} /Creator ${wide('Writer Maps')} >>`); object(4, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+  pages.forEach((p, i) => { const k = id(i), draw = text(`q ${n(p.at.width)} 0 0 ${n(p.at.height)} ${n(p.at.x)} ${n(p.at.y)} cm /Im Do Q\n` + (p.marks?.length ? '0.4 w 0.45 G\n' + p.marks.map((m) => `${n(m[0])} ${n(m[1])} m ${n(m[2])} ${n(m[3])} l S\n`).join('') : '') + (p.label ? `BT /F 7 Tf 0.45 g ${n(p.at.x + 14)} ${n(p.at.y - 12)} Td (${p.label.replace(/[^\w ,.-]/g, '')}) Tj ET\n` : ''));
+    object(k, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(p.width)} ${n(p.height)}] /Resources << /XObject << /Im ${k + 2} 0 R >> /Font << /F 4 0 R >> >> /Contents ${k + 1} 0 R >>`); object(k + 1, `<< /Length ${draw.length} >>`, draw); object(k + 2, `<< /Type /XObject /Subtype /Image /Width ${p.pixels[0]} /Height ${p.pixels[1]} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpeg.length} >>`, p.jpeg); });
+  const at = size, count = starts.length; put(`xref\n0 ${count}\n0000000000 65535 f \n` + starts.slice(1).map((s) => `${String(s).padStart(10, '0')} 00000 n \n`).join('') + `trailer\n<< /Size ${count} /Root 1 0 R /Info 3 0 R >>\nstartxref\n${at}\n%%EOF\n`);
+  const out = new Uint8Array(size); let o = 0; for (const b of parts) { out.set(b, o); o += b.length; } return out;
+}

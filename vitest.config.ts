@@ -1,0 +1,2 @@
+import { defineConfig } from 'vitest/config'; import { fileURLToPath } from 'url';
+export default defineConfig({ plugins: [{ name: 'md', transform: (code, id) => id.endsWith('.md') ? `export default ${JSON.stringify(code)}` : undefined }], test: { include: ['test/*.test.ts'], alias: [{ find: 'obsidian', replacement: fileURLToPath(new URL('./test/pretend-obsidian.ts', import.meta.url)) }, { find: /^.*rive\.wasm$/, replacement: fileURLToPath(new URL('./test/no-engine.ts', import.meta.url)) }] } });

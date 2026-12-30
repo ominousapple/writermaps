@@ -1,0 +1,28 @@
+{
+  "name": "writer-maps",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "pieces": "node pieces.mjs",
+    "build": "node pieces.mjs && node build.mjs release",
+    "preview": "node build.mjs",
+    "test": "vitest run",
+    "check": "tsc -p . && node check-imports.mjs",
+    "lint": "eslint .",
+    "ready": "npm run pieces && npm run check && npm run lint && npm test && npm run build && node ready.mjs"
+  },
+  "devDependencies": {
+    "@rive-app/webgl2-advanced": "2.61.0",
+    "esbuild": "0.28.2",
+    "eslint": "^9.39.5",
+    "eslint-plugin-obsidianmd": "^0.6.0",
+    "globals": "^17.15.1",
+    "obsidian": "1.16.0",
+    "puppeteer-core": "25.19.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "5.1.2"
+  }
+}
